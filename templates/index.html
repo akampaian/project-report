@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Personal Finance Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="/">PFM</a>
+      </div>
+    </nav>
+    <div class="container">
+      <div class="row">
+        <div class="col-md-4">
+          <div class="card mb-3">
+            <div class="card-body">
+              <h5 class="card-title">Add Transaction</h5>
+              <form action="/add" method="post">
+                <div class="mb-2">
+                  <label class="form-label">Type</label>
+                  <select name="type" class="form-select">
+                    <option value="income">Income</option>
+                    <option value="expense">Expense</option>
+                  </select>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label">Amount</label>
+                  <input name="amount" class="form-control" type="number" step="0.01" required>
+                </div>
+                <div class="mb-2">
+  <label class="form-label">Category</label>
+  <select name="category_id" class="form-select" required>
+    <option value="">-- Select category --</option>
+    {% for c in categories %}
+      <option value="{{ c.id }}">{{ c.name }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+                <div class="mb-2">
+                  <label class="form-label">Date</label>
+                  <input name="date" class="form-control" type="date" required>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label">Notes</label>
+                  <input name="notes" class="form-control">
+                </div>
+                <button class="btn btn-primary mt-2">Add</button>
+              </form>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">Totals</h5>
+              <p>Income: <strong>{{ totals.income }}</strong></p>
+              <p>Expense: <strong>{{ totals.expense }}</strong></p>
+              <p>Balance: <strong>{{ totals.balance }}</strong></p>
+              <a href="/export" class="btn btn-sm btn-outline-secondary">Export CSV</a>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-8">
+          <div class="card mb-3">
+            <div class="card-body">
+              <h5 class="card-title">Transactions</h5>
+              <table class="table">
+                <thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Amount</th><th>Notes</th><th>Action</th></tr></thead>
+                <tbody>
+                  {% for t in transactions %}
+                  <tr>
+                    <td>{{ t.date.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ t.type }}</td>
+                    <td>{{ t.category }}</td>
+                    <td>{{ t.amount }}</td>
+                    <td>{{ t.notes or '' }}</td>
+                    <td>
+                      <form method="post" action="/delete/{{ t.id }}" style="display:inline">
+                        <button class="btn btn-sm btn-danger">Delete</button>
+                      </form>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body">
+              <h5 class="card-title">Category Breakdown (This Month)</h5>
+              <canvas id="catChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      async function fetchData(){
+        const res = await fetch('/api/transactions');
+        const data = await res.json();
+        const now = new Date();
+        const month = now.getMonth();
+        const year = now.getFullYear();
+        const catTotals = {};
+        data.forEach(t => {
+          const d = new Date(t.date);
+          if (d.getMonth() === month && d.getFullYear() === year && t.type === 'expense'){
+            catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+          }
+        });
+        const labels = Object.keys(catTotals);
+        const values = labels.map(l => catTotals[l]);
+        const ctx = document.getElementById('catChart').getContext('2d');
+        new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: labels,
+            datasets: [{ label: 'Expenses by Category', data: values }]
+          }
+        });
+      }
+      fetchData();
+    </script>
+  </body>
+</html>

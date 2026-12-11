@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Categories & Budgets</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+  <h3>Categories & Budgets</h3>
+
+  <div class="row">
+    <div class="col-md-6">
+      <form method="post" action="/categories">
+        <label class="form-label">Add Category</label>
+        <div class="input-group mb-2">
+          <input name="name" class="form-control" placeholder="New category name" required>
+          <button class="btn btn-primary">Add</button>
+        </div>
+      </form>
+
+      <table class="table table-sm">
+        <thead><tr><th>Category</th><th>Budget</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for c in categories %}
+          <tr>
+            <td>{{ c.name }}</td>
+            <td>
+              <form method="post" action="/budgets" class="d-flex">
+                <input type="hidden" name="category_id" value="{{ c.id }}">
+                <input name="amount" class="form-control form-control-sm" style="max-width:120px" value="{{ budgets.get(c.id).amount if budgets.get(c.id) else '' }}">
+                <button class="btn btn-sm btn-outline-success ms-2">Save</button>
+              </form>
+            </td>
+            <td>
+              <!-- optionally add delete but be careful -->
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="col-md-6">
+      <a href="/" class="btn btn-secondary mb-3">Back</a>
+      <p>Budgets allow you to set expected monthly spending per category. Analytics will compare actual spending vs budget.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>

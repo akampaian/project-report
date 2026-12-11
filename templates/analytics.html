@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Analytics Dashboard</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon"></script>
+</head>
+
+<body class="bg-light">
+<div class="container py-3">
+    <h2>Analytics Dashboard</h2>
+
+    <h4>Monthly Expense Trend</h4>
+    <canvas id="monthlyChart"></canvas>
+    <br>
+
+    <h4>Category Spending</h4>
+    <canvas id="categoryChart"></canvas>
+    <br>
+
+    <h4>Transaction Clusters</h4>
+    <canvas id="clusterChart"></canvas>
+    <br>
+
+    <h4>Outliers</h4>
+    <table class="table table-bordered">
+        <thead><tr><th>Date</th><th>Category</th><th>Amount</th></tr></thead>
+        <tbody id="outlierTable"></tbody>
+    </table>
+
+</div>
+
+<script>
+// FIXED: Load JSON correctly
+const payload = {{ payload|tojson|safe }};
+
+// MONTHLY CHART
+new Chart(document.getElementById('monthlyChart'), {
+    type: 'line',
+    data: {
+        labels: payload.monthly.labels,
+        datasets: [
+            { label: 'Monthly Expenses', data: payload.monthly.values, borderColor: 'blue', tension: 0.2 },
+            { label: '3-Month Avg', data: payload.monthly.rolling, borderColor: 'red', tension: 0.2 }
+        ]
+    }
+});
+
+// CATEGORY CHART
+new Chart(document.getElementById('categoryChart'), {
+    type: 'bar',
+    data: {
+        labels: payload.category.labels,
+        datasets: [
+            { label: 'Amount', data: payload.category.values }
+        ]
+    }
+});
+
+// CLUSTER CHART
+new Chart(document.getElementById('clusterChart'), {
+    type: 'scatter',
+    data: {
+        datasets: [
+            {
+                label: 'Transactions',
+                data: payload.scatter.map(p => ({
+                    x: new Date(p.x * 1000),
+                    y: p.y,
+                })),
+                backgroundColor: 'green'
+            }
+        ]
+    },
+    options: {
+        scales: {
+            x: { type: 'time', time: { unit: 'day' } }
+        }
+    }
+});
+
+// OUTLIERS TABLE
+const outlierTable = document.getElementById("outlierTable");
+payload.outliers.forEach(o => {
+    let row = document.createElement("tr");
+    row.innerHTML =
+        `<td>${o.date}</td>
+         <td>${o.category}</td>
+         <td>${o.amount}</td>`;
+    outlierTable.appendChild(row);
+});
+</script>
+
+</body>
+</html>
